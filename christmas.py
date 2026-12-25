@@ -32,6 +32,7 @@ HTML = r"""<!doctype html>
     font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.65;
     color:#cfd3d8;pointer-events:none;z-index:2;white-space:pre}
   #hud .name{color:#e8e8e8}
+  #tap{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#9aa0a8;pointer-events:none;z-index:2}
   @media (max-width:480px){#hud{font-size:13px}}
 </style>
 </head>
@@ -43,6 +44,7 @@ HTML = r"""<!doctype html>
   <p class="wish">May your Christmas be merry and bright,<br>to you and yours.</p>
 </header>
 <div id="hud"></div>
+<div id="tap">tap to bloom again</div>
 <script>
 "use strict";
 const TAU=Math.PI*2;
@@ -53,7 +55,7 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 
 /* materials: token + colour ramp (dark -> light) */
 const MAT=[
-  {tok:"merry()",  dark:[82,8,16],   light:[198,40,54]},    // 0 poinsettia red
+  {tok:"rose()",  dark:[82,8,16],   light:[198,40,54]},    // 0 poinsettia red
   {tok:"cream",   dark:[128,98,58], light:[240,226,190]},  // 1 cream rose
   {tok:"holly;",  dark:[8,46,24],   light:[44,140,72]},    // 2 holly green
   {tok:"star{}",  dark:[128,88,20], light:[232,190,96]},  // 3 gold
@@ -65,12 +67,12 @@ const P=[]; // {x,y,z,m,s} s=shade 0..1
 function add(x,y,z,m,s,bg){P.push({x,y,z,m,s:clamp(s,0,1),bg:!!bg});}
 
 /* ---- bouquet dome ---- */
-const CY=0.55,R=2.55;
+const CY=0.75,R=2.35;
 function domePoint(polar,az,r){
-  return [r*Math.sin(polar)*Math.sin(az),CY+r*Math.cos(polar),r*Math.sin(polar)*Math.cos(az)];
+  return [r*Math.sin(polar)*Math.sin(az),CY+r*Math.cos(polar)*1.16,r*Math.sin(polar)*Math.cos(az)];
 }
 /* leafy base fill */
-for(let i=0;i<950;i++){
+for(let i=0;i<2700;i++){
   const polar=Math.acos(1-rnd()*(1-Math.cos(1.92))); // cap to ~110deg
   const az=rnd()*TAU,r=R*(0.94+rnd()*0.10);
   const [x,y,z]=domePoint(polar,az,r);
@@ -80,9 +82,9 @@ for(let i=0;i<950;i++){
 }
 /* flower heads: poinsettias + cream roses on the dome */
 const heads=[];
-for(let i=0;i<26;i++){
-  const polar=0.25+Math.pow(rnd(),0.7)*1.45, az=rnd()*TAU;
-  heads.push({polar,az,red:i%3!==2});
+for(let i=0;i<32;i++){
+  const polar=0.18+Math.pow(rnd(),0.75)*1.32, az=rnd()*TAU;
+  heads.push({polar,az,red:i%4!==3});
 }
 for(const h of heads){
   const c=domePoint(h.polar,h.az,R*1.02);
@@ -92,16 +94,16 @@ for(const h of heads){
   const ul=Math.hypot(...u);u=u.map(v=>v/ul);
   const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
   const petals=6;
-  for(let k=0;k<48;k++){
+  for(let k=0;k<100;k++){
     const petal=Math.floor(rnd()*petals),t=rnd();
     const ang=petal/petals*TAU+(rnd()-0.5)*0.55;
-    const rad=0.10+t*0.34, lift=0.16*(1-t)+0.05*Math.sin(t*Math.PI);
+    const rad=0.07+t*0.33, lift=0.16*(1-t)+0.05*Math.sin(t*Math.PI);
     const px=c[0]+(u[0]*Math.cos(ang)+v[0]*Math.sin(ang))*rad+n[0]*lift;
     const py=c[1]+(u[1]*Math.cos(ang)+v[1]*Math.sin(ang))*rad+n[1]*lift;
     const pz=c[2]+(u[2]*Math.cos(ang)+v[2]*Math.sin(ang))*rad+n[2]*lift;
     add(px,py,pz,h.red?0:1,0.35+0.65*(1-t*0.6));
   }
-  for(let k=0;k<7;k++){ // gold centre
+  for(let k=0;k<14;k++){ // gold centre
     const a=rnd()*TAU,rad=rnd()*0.09;
     add(c[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*rad+n[0]*0.20,
         c[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*rad+n[1]*0.20,
@@ -109,41 +111,41 @@ for(const h of heads){
   }
 }
 /* baubles + berries */
-for(let i=0;i<30;i++){
-  const polar=0.3+rnd()*1.5,az=rnd()*TAU;
+for(let i=0;i<42;i++){
+  const polar=0.3+rnd()*1.15,az=rnd()*TAU;
   const c=domePoint(polar,az,R*1.06),m=rnd()<0.6?3:6;
-  for(let k=0;k<5;k++)
+  for(let k=0;k<9;k++)
     add(c[0]+(rnd()-0.5)*0.16,c[1]+(rnd()-0.5)*0.16,c[2]+(rnd()-0.5)*0.16,m,0.75+rnd()*0.25);
 }
 /* ---- burgundy paper wrap (cone) ---- */
 for(let layer=0;layer<2;layer++){
-  for(let i=0;i<760;i++){
+  for(let i=0;i<1500;i++){
     const t=Math.pow(rnd(),0.85);
     const az=rnd()*TAU;
     const fold=Math.sin(az*7+layer*1.7)+0.5*Math.sin(az*13);
-    let r=(2.72*Math.pow(1-t,1.12)+0.30)*(1+0.045*fold)+layer*0.07*(1-t);
-    const y=0.12-3.85*t+0.10*Math.sin(az*5)*(1-t);
+    let r=(2.52*Math.pow(1-t,1.12)+0.30)*(1+0.045*fold)+layer*0.07*(1-t);
+    const y=0.05-3.65*t+0.10*Math.sin(az*5)*(1-t);
     if(rnd()>0.25+0.75*(r/3.1))continue;
     const rim=t<0.035;
     add(r*Math.sin(az),y,r*Math.cos(az),rim?3:4,rim?0.85:clamp(0.30+0.28*fold+0.35*(1-t),0,1));
   }
 }
 /* ---- ribbon knot + tails ---- */
-for(let i=0;i<26;i++){ // knot band
-  const az=rnd()*TAU,r=0.34+rnd()*0.05;
-  add(r*Math.sin(az),-3.74+(rnd()-0.5)*0.16,r*Math.cos(az),5,0.5+rnd()*0.5);
+for(let i=0;i<140;i++){ // knot band
+  const az=rnd()*TAU,r=0.36+rnd()*0.10;
+  add(r*Math.sin(az),-3.62+(rnd()-0.5)*0.30,r*Math.cos(az),5,0.5+rnd()*0.5);
 }
 for(const side of[-1,1]){
-  for(let i=0;i<38;i++){
+  for(let i=0;i<300;i++){
     const t=rnd();
-    const x=side*(0.05+0.11*t+0.04*Math.sin(t*5));
-    const y=-3.84-0.72*t;
+    const x=side*(0.04+0.20*t+0.05*Math.sin(t*5))+(rnd()-0.5)*0.34;
+    const y=-3.78-1.15*t;
     const z=0.30*(1-t)+0.10*Math.sin(t*7+side);
-    add(x+(rnd()-0.5)*0.10,y+(rnd()-0.5)*0.06,z+(rnd()-0.5)*0.08,5,0.35+rnd()*0.65);
+    add(x,y+(rnd()-0.5)*0.08,z+(rnd()-0.5)*0.10,5,0.35+rnd()*0.65);
   }
-  for(let i=0;i<14;i++){ // bow loops
+  for(let i=0;i<110;i++){ // bow loops
     const a=rnd()*TAU,rr=Math.pow(rnd(),0.5);
-    add(side*(0.14+0.20*rr*Math.abs(Math.cos(a))),-3.66+0.13*rr*Math.sin(a),
+    add(side*(0.16+0.34*rr*Math.abs(Math.cos(a))),-3.58+0.20*rr*Math.sin(a),
         0.28+0.12*Math.sin(a*2),5,0.45+rnd()*0.55);
   }
 }
@@ -198,11 +200,11 @@ function frame(now){
   }
   ctx.globalAlpha=1;
 
-  const scale=Math.min(W,H)*0.128*(H>W?1.14:1);
-  const cx=W/2,cy=H*0.49;
+  const scale=Math.min(W,H)*0.112*(H>W?1.14:1);
+  const cx=W/2,cy=H*0.50;
   const cosY=Math.cos(yaw),sinY=Math.sin(yaw);
-  const tilt=0.30,cosT=Math.cos(tilt),sinT=Math.sin(tilt);
-  const fontPx=clamp(Math.min(W,H)*0.0175,6.5,8.5);
+  const tilt=0.18,cosT=Math.cos(tilt),sinT=Math.sin(tilt);
+  const fontPx=clamp(Math.min(W,H)*0.0138,5.2,7);
   ctx.font=fontPx+"px ui-monospace,Menlo,Consolas,monospace";
   ctx.textAlign="center";ctx.textBaseline="middle";
 
