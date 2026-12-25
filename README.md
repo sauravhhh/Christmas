@@ -1,7 +1,7 @@
 # Merry Christmas
 
 A Merry Christmas bouquet made of letters — poinsettias, cream roses,
-holly, gold baubles and a star, wrapped in burgundy paper with a gold
+holly and gold baubles, wrapped in burgundy paper with a gold
 ribbon. It grows, blooms and slowly rotates; drag to turn it, tap to
 bloom again.
 
