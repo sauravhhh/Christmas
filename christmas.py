@@ -21,9 +21,9 @@ HTML = r"""<!doctype html>
   #stage{position:fixed;inset:0}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   canvas:active{cursor:grabbing}
-  header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);left:0;right:0;
+  header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 34px);left:0;right:0;
     text-align:center;pointer-events:none;z-index:2}
-    header h1{font-style:italic;font-weight:400;font-size:clamp(32px,8.6vw,60px);
+    header h1{font-style:italic;font-weight:400;font-size:clamp(34px,9.4vw,62px);
     margin-top:10px;color:#fdf6e3;text-shadow:0 2px 24px rgba(216,178,92,.25)}
   header .rule{width:56px;height:1px;background:#d8b25c;margin:13px auto 0;opacity:.8}
   header .wish{margin-top:11px;font-style:italic;font-size:clamp(12.5px,3.4vw,15px);
@@ -41,10 +41,8 @@ HTML = r"""<!doctype html>
 <header>
   <h1>Merry Christmas</h1>
   <div class="rule"></div>
-  <p class="wish">May your Christmas be merry and bright,<br>to you and yours.</p>
-</header>
+  </header>
 <div id="hud"></div>
-<div id="tap">tap to bloom again</div>
 <script>
 "use strict";
 const TAU=Math.PI*2;
@@ -59,30 +57,30 @@ const MAT=[
   {tok:"cream",   dark:[128,98,58], light:[240,226,190]},  // 1 cream rose
   {tok:"holly;",  dark:[8,46,24],   light:[44,140,72]},    // 2 holly green
   {tok:"star{}",  dark:[128,88,20], light:[232,190,96]},  // 3 gold
-  {tok:"wrap=",   dark:[48,5,14],   light:[140,30,48]},    // 4 burgundy wrap
-  {tok:"ribbon[]",dark:[110,80,30], light:[205,168,96]},  // 5 ribbon gold
+  {tok:"wrap=",   dark:[72,10,24],   light:[172,42,62]},    // 4 burgundy wrap
+  {tok:"rib[]",dark:[110,80,30], light:[205,168,96]},  // 5 ribbon gold
   {tok:"berryo",  dark:[110,10,24], light:[255,90,90]},    // 6 berry
 ];
 const P=[]; // {x,y,z,m,s} s=shade 0..1
 function add(x,y,z,m,s,bg){P.push({x,y,z,m,s:clamp(s,0,1),bg:!!bg});}
 
 /* ---- bouquet dome ---- */
-const CY=0.75,R=2.35;
+const CY=1.15,R=2.5;
 function domePoint(polar,az,r){
-  return [r*Math.sin(polar)*Math.sin(az),CY+r*Math.cos(polar)*1.16,r*Math.sin(polar)*Math.cos(az)];
+  return [r*Math.sin(polar)*Math.sin(az)*1.38,CY+r*Math.cos(polar)*0.95,r*Math.sin(polar)*Math.cos(az)*0.95];
 }
 /* leafy base fill */
-for(let i=0;i<2700;i++){
+for(let i=0;i<1750;i++){
   const polar=Math.acos(1-rnd()*(1-Math.cos(1.92))); // cap to ~110deg
   const az=rnd()*TAU,r=R*(0.94+rnd()*0.10);
   const [x,y,z]=domePoint(polar,az,r);
   const patch=Math.sin(az*3+polar*5)+Math.sin(polar*9-az*2);
-  let m=2; const rr=rnd()+patch*0.12; if(rr>0.86)m=0; else if(rr<0.14)m=1; else if(rnd()<0.05)m=6;
+  let m=2; const rr=rnd()+patch*0.14; if(rr>0.72)m=0; else if(rr<0.20)m=1; else if(rnd()<0.05)m=6;
   add(x,y,z,m,0.25+rnd()*0.75);
 }
 /* flower heads: poinsettias + cream roses on the dome */
 const heads=[];
-for(let i=0;i<32;i++){
+for(let i=0;i<28;i++){
   const polar=0.18+Math.pow(rnd(),0.75)*1.32, az=rnd()*TAU;
   heads.push({polar,az,red:i%4!==3});
 }
@@ -94,7 +92,7 @@ for(const h of heads){
   const ul=Math.hypot(...u);u=u.map(v=>v/ul);
   const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
   const petals=6;
-  for(let k=0;k<100;k++){
+  for(let k=0;k<62;k++){
     const petal=Math.floor(rnd()*petals),t=rnd();
     const ang=petal/petals*TAU+(rnd()-0.5)*0.55;
     const rad=0.07+t*0.33, lift=0.16*(1-t)+0.05*Math.sin(t*Math.PI);
@@ -103,7 +101,7 @@ for(const h of heads){
     const pz=c[2]+(u[2]*Math.cos(ang)+v[2]*Math.sin(ang))*rad+n[2]*lift;
     add(px,py,pz,h.red?0:1,0.35+0.65*(1-t*0.6));
   }
-  for(let k=0;k<14;k++){ // gold centre
+  for(let k=0;k<8;k++){ // gold centre
     const a=rnd()*TAU,rad=rnd()*0.09;
     add(c[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*rad+n[0]*0.20,
         c[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*rad+n[1]*0.20,
@@ -111,7 +109,7 @@ for(const h of heads){
   }
 }
 /* baubles + berries */
-for(let i=0;i<42;i++){
+for(let i=0;i<30;i++){
   const polar=0.3+rnd()*1.15,az=rnd()*TAU;
   const c=domePoint(polar,az,R*1.06),m=rnd()<0.6?3:6;
   for(let k=0;k<9;k++)
@@ -119,35 +117,28 @@ for(let i=0;i<42;i++){
 }
 /* ---- burgundy paper wrap (cone) ---- */
 for(let layer=0;layer<2;layer++){
-  for(let i=0;i<1500;i++){
+  for(let i=0;i<760;i++){
     const t=Math.pow(rnd(),0.85);
     const az=rnd()*TAU;
     const fold=Math.sin(az*7+layer*1.7)+0.5*Math.sin(az*13);
-    let r=(2.52*Math.pow(1-t,1.12)+0.30)*(1+0.045*fold)+layer*0.07*(1-t);
-    const y=0.05-3.65*t+0.10*Math.sin(az*5)*(1-t);
-    if(rnd()>0.25+0.75*(r/3.1))continue;
-    const rim=t<0.035;
-    add(r*Math.sin(az),y,r*Math.cos(az),rim?3:4,rim?0.85:clamp(0.30+0.28*fold+0.35*(1-t),0,1));
+    let r=(2.55*Math.pow(1-t,1.05)+0.12)*(1+0.04*fold)+layer*0.06*(1-t);
+    const y=0.38-3.55*t+0.08*Math.sin(az*5)*(1-t);
+    const rim=t<0.07;
+    add(r*Math.sin(az)*1.34,y,r*Math.cos(az)*0.92,rim?3:4,rim?0.85:clamp(0.30+0.28*fold+0.35*(1-t),0,1));
   }
 }
-/* ---- ribbon knot + tails ---- */
-for(let i=0;i<140;i++){ // knot band
-  const az=rnd()*TAU,r=0.36+rnd()*0.10;
-  add(r*Math.sin(az),-3.62+(rnd()-0.5)*0.30,r*Math.cos(az),5,0.5+rnd()*0.5);
+/* ---- small ribbon knot + single tail (right of wrap point) ---- */
+for(let i=0;i<55;i++){
+  const az=rnd()*TAU,r=0.13+rnd()*0.06;
+  add(0.34+r*Math.sin(az),-3.08+(rnd()-0.5)*0.22,r*Math.cos(az)*0.7,5,0.5+rnd()*0.5);
 }
-for(const side of[-1,1]){
-  for(let i=0;i<300;i++){
-    const t=rnd();
-    const x=side*(0.04+0.20*t+0.05*Math.sin(t*5))+(rnd()-0.5)*0.34;
-    const y=-3.78-1.15*t;
-    const z=0.30*(1-t)+0.10*Math.sin(t*7+side);
-    add(x,y+(rnd()-0.5)*0.08,z+(rnd()-0.5)*0.10,5,0.35+rnd()*0.65);
-  }
-  for(let i=0;i<110;i++){ // bow loops
-    const a=rnd()*TAU,rr=Math.pow(rnd(),0.5);
-    add(side*(0.16+0.34*rr*Math.abs(Math.cos(a))),-3.58+0.20*rr*Math.sin(a),
-        0.28+0.12*Math.sin(a*2),5,0.45+rnd()*0.55);
-  }
+for(let i=0;i<120;i++){ // narrow tail hanging below point
+  const t=rnd();
+  add(0.42+0.08*t+(rnd()-0.5)*0.13,-3.16-1.05*t,0.18*(1-t)+(rnd()-0.5)*0.08,5,0.4+rnd()*0.6);
+}
+for(let i=0;i<45;i++){ // small bow loop
+  const a=rnd()*TAU,rr=Math.pow(rnd(),0.5);
+  add(0.34+0.16*rr*Math.cos(a),-3.04+0.10*rr*Math.sin(a),0.20,5,0.45+rnd()*0.55);
 }
 
 /* ---- snow ---- */
@@ -200,11 +191,11 @@ function frame(now){
   }
   ctx.globalAlpha=1;
 
-  const scale=Math.min(W,H)*0.112*(H>W?1.14:1);
-  const cx=W/2,cy=H*0.50;
+  const scale=Math.min(W,H)*0.144*(H>W?1:0.82);
+  const cx=W/2,cy=H*0.515;
   const cosY=Math.cos(yaw),sinY=Math.sin(yaw);
   const tilt=0.18,cosT=Math.cos(tilt),sinT=Math.sin(tilt);
-  const fontPx=clamp(Math.min(W,H)*0.0138,5.2,7);
+  const fontPx=clamp(Math.min(W,H)*0.0136,5.0,6.8);
   ctx.font=fontPx+"px ui-monospace,Menlo,Consolas,monospace";
   ctx.textAlign="center";ctx.textBaseline="middle";
 
@@ -215,7 +206,7 @@ function frame(now){
       const g=0.45+0.55*b;
       x*=g;z*=g;y=CY+(y-CY)*g+ (1-b)*0.4;
     }else{        // wrap grows downward
-      y=0.12+(y-0.12)*(0.35+0.65*b);
+      y=0.38+(y-0.38)*(0.35+0.65*b);
       const g=0.7+0.3*b;x*=g;z*=g;
     }
     const rx=x*cosY+z*sinY, rz=-x*sinY+z*cosY;
@@ -229,11 +220,11 @@ function frame(now){
     if(d.sx<-40||d.sx>W+40||d.sy<-20||d.sy>H+20)continue;
     const mat=MAT[d.m];
     const depth=clamp((d.z+3.4)/6.8,0,1);
-    const shade=clamp(d.s*(0.35+0.75*depth),0,1);
+    const shade=clamp(d.s*(0.62+0.55*depth),0,1);
     const r=Math.round(mat.dark[0]+(mat.light[0]-mat.dark[0])*shade);
     const g=Math.round(mat.dark[1]+(mat.light[1]-mat.dark[1])*shade);
     const bl=Math.round(mat.dark[2]+(mat.light[2]-mat.dark[2])*shade);
-    ctx.fillStyle=`rgba(${r},${g},${bl},${0.35+0.65*depth})`;
+    ctx.fillStyle=`rgba(${r},${g},${bl},${0.60+0.40*depth})`;
     ctx.fillText(mat.tok,d.sx,d.sy);
     letters+=1;
   }
