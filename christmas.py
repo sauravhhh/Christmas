@@ -23,23 +23,40 @@ INDEX_HTML = r"""<!doctype html>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:#050505;overflow:hidden}
-  body{font-family:Consolas,"JetBrains Mono","Courier New",monospace}
+  body{font-family:Consolas,"JetBrains Mono","Courier New",monospace;
+    -webkit-user-select:none;user-select:none}
   #stage{position:fixed;inset:0;background:#050505;touch-action:none;cursor:pointer}
   canvas{display:block;width:100%;height:100%}
-  .title{position:fixed;top:max(26px,env(safe-area-inset-top));left:0;right:0;
-    text-align:center;pointer-events:none;opacity:0;animation:fade 2.4s ease 1.1s forwards}
+  .title{position:fixed;top:calc(env(safe-area-inset-top,0px) + 28px);left:0;right:0;
+    padding:0 20px;text-align:center;pointer-events:none;opacity:0;
+    animation:fade 2.4s ease 1.1s forwards}
   .title h1{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;
-    font-size:clamp(30px,8.5vw,46px);color:#f5ecd7;margin-top:8px;letter-spacing:.02em}
-  .title .rule{width:44px;height:1px;background:#c9a45c;margin:12px auto 0;opacity:.75}
+    font-size:clamp(31px,8.2vw,45px);line-height:1.08;color:#f5ecd7;
+    letter-spacing:.015em;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.55)}
+  .title .rule{width:52px;height:1px;margin:14px auto 0;opacity:.85;
+    background:linear-gradient(90deg,transparent,#c9a45c,transparent)}
   .title .wish{font-family:Georgia,"Times New Roman",serif;font-style:italic;
-    font-size:clamp(12.5px,3.4vw,15px);color:#e9dcc0;margin-top:11px;padding:0 24px}
-  #hud{position:fixed;left:22px;bottom:max(20px,env(safe-area-inset-bottom));
-    font-size:12px;line-height:1.65;color:#8a8a8a;pointer-events:none;white-space:pre}
-  #hud b{font-weight:400;color:#bebebe}
-  #hint{position:fixed;right:22px;bottom:max(20px,env(safe-area-inset-bottom));
-    font-size:11px;color:#5c5c5c;pointer-events:none;opacity:0;animation:fade 2s ease 4s forwards}
+    font-size:clamp(12px,3.35vw,14.5px);line-height:1.45;color:#e6d7b8;
+    max-width:560px;margin:12px auto 0;text-wrap:balance;
+    text-shadow:0 1px 16px rgba(0,0,0,.6)}
+  #hud{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+    font-size:11.5px;line-height:1.7;letter-spacing:.01em;color:#7f7f7f;
+    pointer-events:none;white-space:pre}
+  #hud b{font-weight:400;color:#c8c8c8}
+  #hint{position:fixed;right:calc(env(safe-area-inset-right,0px) + 20px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+    font-size:10.5px;line-height:1.7;letter-spacing:.02em;color:#666;
+    pointer-events:none;opacity:0;animation:fade 2s ease 4s forwards}
+  @media (max-width:380px){
+    .title{top:calc(env(safe-area-inset-top,0px) + 22px);padding:0 16px}
+    .title .rule{margin-top:12px}
+    .title .wish{margin-top:10px}
+    #hud{left:calc(env(safe-area-inset-left,0px) + 18px);font-size:11px}
+    #hint{right:calc(env(safe-area-inset-right,0px) + 18px);font-size:10px}
+  }
   @keyframes fade{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.title,#hint{animation:none;opacity:1}}
 </style>
