@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merry Christmas</title>
+<meta name="description" content="A Merry Christmas bouquet made of letters. Tap to bloom again.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#000;overflow:hidden}
+  body{font-family:Georgia,'Times New Roman',serif;color:#f5ead2}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 34px);left:0;right:0;
+    text-align:center;pointer-events:none;z-index:2}
+    header h1{font-style:italic;font-weight:400;font-size:clamp(34px,9vw,64px);
+    margin-top:10px;color:#fdf6e3;text-shadow:0 2px 24px rgba(216,178,92,.25)}
+  header .rule{width:72px;height:1px;background:#d8b25c;margin:16px auto 0;opacity:.8}
+  header .wish{margin-top:14px;font-style:italic;font-size:clamp(15px,4.2vw,19px);
+    color:#e9dcc0;line-height:1.5;padding:0 24px}
+  #hud{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.65;
+    color:#cfd3d8;pointer-events:none;z-index:2;white-space:pre}
+  #hud .name{color:#e8e8e8}
+  #hint{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;color:#9aa0a6;
+    pointer-events:none;z-index:2}
+  @media (max-width:480px){#hud{font-size:13px}#hint{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<header>
+  <h1>Merry Christmas</h1>
+  <div class="rule"></div>
+  <p class="wish">May your Christmas be merry and bright,<br>to you and yours.</p>
+</header>
+<div id="hud"></div>
+<div id="hint">tap to bloom again</div>
+<script>
+"use strict";
+const TAU=Math.PI*2;
+let seed=25;
+function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+
+/* materials: token + colour ramp (dark -> light) */
+const MAT=[
+  {tok:"merry()",  dark:[90,8,18],   light:[232,48,64]},    // 0 poinsettia red
+  {tok:"rose()",  dark:[140,104,58],light:[252,238,200]},  // 1 cream rose
+  {tok:"holly;",  dark:[8,52,26],   light:[52,168,84]},    // 2 holly green
+  {tok:"star{}",  dark:[140,96,20], light:[255,214,110]},  // 3 gold
+  {tok:"wrap=",   dark:[58,6,16],   light:[168,36,58]},    // 4 burgundy wrap
+  {tok:"ribbon[]",dark:[150,110,40],light:[246,220,160]},  // 5 ribbon gold
+  {tok:"berryo",  dark:[110,10,24], light:[255,90,90]},    // 6 berry
+  {tok:"tree()",  dark:[6,40,20],   light:[38,128,66]},    // 7 pine tree
+];
+const P=[]; // {x,y,z,m,s} s=shade 0..1
+function add(x,y,z,m,s,bg){P.push({x,y,z,m,s:clamp(s,0,1),bg:!!bg});}
+
+/* ---- Christmas tree backdrop (letters, behind the bouquet) ---- */
+(function tree(){
+  const tiers=[[4.55,0.70],[3.55,1.55],[2.45,2.40],[1.25,3.25],[0.05,4.05]];
+  for(const [topY,halfW] of tiers){
+    for(let i=0;i<620;i++){
+      const t=Math.pow(rnd(),0.8);              // 0 top of tier -> 1 bottom
+      const y=topY-1.25*t;
+      const w=halfW*(0.18+0.82*t);
+      const x=(rnd()*2-1)*w;
+      if(Math.abs(x)>w*(0.55+0.45*rnd()))continue; // feathery edges
+      const edge=1-Math.abs(x)/Math.max(w,0.01);
+      let m=7,s=0.25+0.65*edge*rnd();
+      const r=rnd();
+      if(r<0.045){m=3;s=0.95;}else if(r<0.085){m=6;s=0.9;}else if(r<0.11){m=0;s=0.85;}
+      add(x,y,-3.1,m,s,true);
+    }
+  }
+  /* garland swags of gold lights */
+  for(let g=0;g<4;g++){
+    const y0=3.6-g*1.05,w=0.55+g*0.62;
+    for(let i=0;i<90;i++){
+      const t=i/89,x=-w+2*w*t;
+      const y=y0-0.38*Math.sin(t*Math.PI*2)*0.5-0.22*Math.sin(t*Math.PI);
+      add(x+(rnd()-0.5)*0.05,y+(rnd()-0.5)*0.05,-3.05,3,0.85+rnd()*0.15,true);
+    }
+  }
+  /* trunk + star */
+  for(let i=0;i<90;i++)
+    add((rnd()-0.5)*0.42,-1.55-rnd()*0.8,-3.1,4,0.4+rnd()*0.3,true);
+  for(let i=0;i<110;i++){
+    const a=rnd()*TAU,rr=Math.pow(rnd(),0.6)*0.34;
+    const spike=0.45+0.55*Math.abs(Math.cos(a*2.5));
+    if(rr>0.34*spike)continue;
+    add(Math.cos(a)*rr,4.95+Math.sin(a)*rr,-3.05,3,0.7+rnd()*0.3,true);
+  }
+})();
+
+/* ---- bouquet dome ---- */
+const CY=0.55,R=2.55;
+function domePoint(polar,az,r){
+  return [r*Math.sin(polar)*Math.sin(az),CY+r*Math.cos(polar),r*Math.sin(polar)*Math.cos(az)];
+}
+/* leafy base fill */
+for(let i=0;i<1500;i++){
+  const polar=Math.acos(1-rnd()*(1-Math.cos(1.92))); // cap to ~110deg
+  const az=rnd()*TAU,r=R*(0.94+rnd()*0.10);
+  const [x,y,z]=domePoint(polar,az,r);
+  const patch=Math.sin(az*3+polar*5)+Math.sin(polar*9-az*2);
+  let m=2; const rr=rnd()+patch*0.12; if(rr>0.86)m=0; else if(rr<0.14)m=1; else if(rnd()<0.05)m=6;
+  add(x,y,z,m,0.25+rnd()*0.75);
+}
+/* flower heads: poinsettias + cream roses on the dome */
+const heads=[];
+for(let i=0;i<34;i++){
+  const polar=0.25+Math.pow(rnd(),0.7)*1.45, az=rnd()*TAU;
+  heads.push({polar,az,red:i%3!==2});
+}
+for(const h of heads){
+  const c=domePoint(h.polar,h.az,R*1.02);
+  const n=[c[0],c[1]-CY,c[2]];const nl=Math.hypot(...n);n.forEach((v,i)=>n[i]=v/nl);
+  const ref=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];
+  let u=[ref[1]*n[2]-ref[2]*n[1],ref[2]*n[0]-ref[0]*n[2],ref[0]*n[1]-ref[1]*n[0]];
+  const ul=Math.hypot(...u);u=u.map(v=>v/ul);
+  const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+  const petals=6;
+  for(let k=0;k<62;k++){
+    const petal=Math.floor(rnd()*petals),t=rnd();
+    const ang=petal/petals*TAU+(rnd()-0.5)*0.55;
+    const rad=0.10+t*0.34, lift=0.16*(1-t)+0.05*Math.sin(t*Math.PI);
+    const px=c[0]+(u[0]*Math.cos(ang)+v[0]*Math.sin(ang))*rad+n[0]*lift;
+    const py=c[1]+(u[1]*Math.cos(ang)+v[1]*Math.sin(ang))*rad+n[1]*lift;
+    const pz=c[2]+(u[2]*Math.cos(ang)+v[2]*Math.sin(ang))*rad+n[2]*lift;
+    add(px,py,pz,h.red?0:1,0.35+0.65*(1-t*0.6));
+  }
+  for(let k=0;k<10;k++){ // gold centre
+    const a=rnd()*TAU,rad=rnd()*0.09;
+    add(c[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*rad+n[0]*0.20,
+        c[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*rad+n[1]*0.20,
+        c[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*rad+n[2]*0.20,3,0.8+rnd()*0.2);
+  }
+}
+/* baubles + berries */
+for(let i=0;i<46;i++){
+  const polar=0.3+rnd()*1.5,az=rnd()*TAU;
+  const c=domePoint(polar,az,R*1.06),m=rnd()<0.6?3:6;
+  for(let k=0;k<7;k++)
+    add(c[0]+(rnd()-0.5)*0.16,c[1]+(rnd()-0.5)*0.16,c[2]+(rnd()-0.5)*0.16,m,0.75+rnd()*0.25);
+}
+/* ---- burgundy paper wrap (cone) ---- */
+for(let layer=0;layer<2;layer++){
+  for(let i=0;i<1250;i++){
+    const t=Math.pow(rnd(),0.85);
+    const az=rnd()*TAU;
+    const fold=Math.sin(az*7+layer*1.7)+0.5*Math.sin(az*13);
+    let r=(2.72*Math.pow(1-t,1.12)+0.30)*(1+0.045*fold)+layer*0.07*(1-t);
+    const y=0.12-3.25*t+0.10*Math.sin(az*5)*(1-t);
+    if(rnd()>0.25+0.75*(r/3.1))continue;
+    const rim=t<0.035;
+    add(r*Math.sin(az),y,r*Math.cos(az),rim?3:4,rim?0.85:clamp(0.30+0.28*fold+0.35*(1-t),0,1));
+  }
+}
+/* ---- ribbon knot + tails ---- */
+for(let i=0;i<130;i++){ // knot band
+  const az=rnd()*TAU,r=0.42+rnd()*0.06;
+  add(r*Math.sin(az),-3.18+(rnd()-0.5)*0.30,r*Math.cos(az),5,0.5+rnd()*0.5);
+}
+for(const side of[-1,1]){
+  for(let i=0;i<200;i++){
+    const t=rnd();
+    const x=side*(0.10+0.26*t+0.08*Math.sin(t*5));
+    const y=-3.30-1.55*t;
+    const z=0.30*(1-t)+0.10*Math.sin(t*7+side);
+    add(x+(rnd()-0.5)*0.17,y+(rnd()-0.5)*0.08,z+(rnd()-0.5)*0.10,5,0.35+rnd()*0.65);
+  }
+  for(let i=0;i<90;i++){ // bow loops
+    const a=rnd()*TAU,rr=Math.pow(rnd(),0.5);
+    add(side*(0.22+0.38*rr*Math.abs(Math.cos(a))),-3.08+0.26*rr*Math.sin(a),
+        0.28+0.12*Math.sin(a*2),5,0.45+rnd()*0.55);
+  }
+}
+
+/* ---- snow ---- */
+const snow=[];
+for(let i=0;i<130;i++)snow.push({x:rnd(),y:rnd(),s:0.4+rnd()*1.3,v:0.008+rnd()*0.02,ph:rnd()*TAU});
+
+/* ---- render ---- */
+const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");
+const hud=document.getElementById("hud");
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+}
+window.addEventListener("resize",resize);resize();
+
+let yaw=0.36,yawVel=0.0016,dragging=false,lastX=0,moved=0;
+let bloomStart=performance.now();
+canvas.addEventListener("pointerdown",e=>{dragging=true;moved=0;lastX=e.clientX;
+  canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);
+  yaw+=dx*0.008;yawVel=dx*0.0004;
+});
+canvas.addEventListener("pointerup",()=>{
+  dragging=false;
+  if(moved<6)bloomStart=performance.now(); // tap: bloom again
+});
+
+function frame(now){
+  const t=(now-bloomStart)/1000;
+  const raw=clamp(t/5,0,1);
+  const bloom=1-Math.pow(1-raw,3);                 // ease-out grow
+  const breathe=raw>=1?0.96+0.04*Math.sin(now/1400):1;
+  const b=bloom*breathe;
+  if(!dragging){yaw+=yawVel;yawVel+=(0.0016-yawVel)*0.01;}
+
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+
+  /* snow */
+  ctx.fillStyle="rgba(255,255,255,0.75)";
+  for(const f of snow){
+    f.y+=f.v/60;if(f.y>1.02){f.y=-0.02;f.x=rnd();}
+    const x=(f.x+0.012*Math.sin(now/900+f.ph))*W,y=f.y*H;
+    ctx.globalAlpha=0.25+0.55*f.s/1.7;
+    ctx.beginPath();ctx.arc(x,y,f.s,0,TAU);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  const scale=Math.min(W,H)*0.089*(H>W?1.18:1);
+  const cx=W/2,cy=H*0.585;
+  const cosY=Math.cos(yaw),sinY=Math.sin(yaw);
+  const tilt=0.30,cosT=Math.cos(tilt),sinT=Math.sin(tilt);
+  const fontPx=clamp(Math.min(W,H)*0.019,7,9.5);
+  ctx.font=fontPx+"px ui-monospace,Menlo,Consolas,monospace";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+
+  const drawn=[];
+  for(const p of P){
+    let {x,y,z}=p;
+    if(p.bg){ // tree backdrop: gentle sway, grows with bloom, no spin
+      const g=0.55+0.45*b;
+      x=x*g+0.05*Math.sin(now/1600+y);
+      y=-1.2+(y+1.2)*g;
+      drawn.push({sx:cx+x*scale*1.38,sy:cy-(y+0.35)*scale*1.08,z:-10,m:p.m,s:p.s*0.8,persp:1,bg:true});
+      continue;
+    }
+    if(y>CY-0.6){ // dome blooms open from its centre
+      const g=0.45+0.55*b;
+      x*=g;z*=g;y=CY+(y-CY)*g+ (1-b)*0.4;
+    }else{        // wrap grows downward
+      y=0.12+(y-0.12)*(0.35+0.65*b);
+      const g=0.7+0.3*b;x*=g;z*=g;
+    }
+    const rx=x*cosY+z*sinY, rz=-x*sinY+z*cosY;
+    const ry=y*cosT-rz*sinT, rz2=y*sinT+rz*cosT;
+    const persp=14/(14-rz2);
+    drawn.push({sx:cx+rx*scale*persp,sy:cy-ry*scale*persp,z:rz2,m:p.m,s:p.s,persp});
+  }
+  drawn.sort((a,b2)=>a.z-b2.z);
+  let letters=0;
+  for(const d of drawn){
+    if(d.sx<-40||d.sx>W+40||d.sy<-20||d.sy>H+20)continue;
+    const mat=MAT[d.m];
+    const depth=clamp((d.z+3.4)/6.8,0,1);
+    const shade=clamp(d.s*(0.35+0.75*depth),0,1);
+    const r=Math.round(mat.dark[0]+(mat.light[0]-mat.dark[0])*shade);
+    const g=Math.round(mat.dark[1]+(mat.light[1]-mat.dark[1])*shade);
+    const bl=Math.round(mat.dark[2]+(mat.light[2]-mat.dark[2])*shade);
+    ctx.fillStyle=`rgba(${r},${g},${bl},${d.bg?0.55:0.35+0.65*depth})`;
+    ctx.fillText(mat.tok,d.sx,d.sy);
+    letters+=1;
+  }
+
+  const deg=((yaw*180/Math.PI)%360+360)%360;
+  hud.innerHTML='<span class="name">sauravhhh</span>\n'+
+    'rotation '+deg.toFixed(2).padStart(6,"0")+'°   bloom '+Math.round(b*100)+'%\n'+
+    'letters '+letters.toLocaleString("en-IN");
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
