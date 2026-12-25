@@ -64,47 +64,9 @@ const MAT=[
   {tok:"wrap=",   dark:[58,6,16],   light:[168,36,58]},    // 4 burgundy wrap
   {tok:"ribbon[]",dark:[150,110,40],light:[246,220,160]},  // 5 ribbon gold
   {tok:"berryo",  dark:[110,10,24], light:[255,90,90]},    // 6 berry
-  {tok:"tree()",  dark:[6,40,20],   light:[38,128,66]},    // 7 pine tree
 ];
 const P=[]; // {x,y,z,m,s} s=shade 0..1
 function add(x,y,z,m,s,bg){P.push({x,y,z,m,s:clamp(s,0,1),bg:!!bg});}
-
-/* ---- Christmas tree backdrop (letters, behind the bouquet) ---- */
-(function tree(){
-  const tiers=[[4.55,0.70],[3.55,1.55],[2.45,2.40],[1.25,3.25],[0.05,4.05]];
-  for(const [topY,halfW] of tiers){
-    for(let i=0;i<620;i++){
-      const t=Math.pow(rnd(),0.8);              // 0 top of tier -> 1 bottom
-      const y=topY-1.25*t;
-      const w=halfW*(0.18+0.82*t);
-      const x=(rnd()*2-1)*w;
-      if(Math.abs(x)>w*(0.55+0.45*rnd()))continue; // feathery edges
-      const edge=1-Math.abs(x)/Math.max(w,0.01);
-      let m=7,s=0.25+0.65*edge*rnd();
-      const r=rnd();
-      if(r<0.045){m=3;s=0.95;}else if(r<0.085){m=6;s=0.9;}else if(r<0.11){m=0;s=0.85;}
-      add(x,y,-3.1,m,s,true);
-    }
-  }
-  /* garland swags of gold lights */
-  for(let g=0;g<4;g++){
-    const y0=3.6-g*1.05,w=0.55+g*0.62;
-    for(let i=0;i<90;i++){
-      const t=i/89,x=-w+2*w*t;
-      const y=y0-0.38*Math.sin(t*Math.PI*2)*0.5-0.22*Math.sin(t*Math.PI);
-      add(x+(rnd()-0.5)*0.05,y+(rnd()-0.5)*0.05,-3.05,3,0.85+rnd()*0.15,true);
-    }
-  }
-  /* trunk + star */
-  for(let i=0;i<90;i++)
-    add((rnd()-0.5)*0.42,-1.55-rnd()*0.8,-3.1,4,0.4+rnd()*0.3,true);
-  for(let i=0;i<110;i++){
-    const a=rnd()*TAU,rr=Math.pow(rnd(),0.6)*0.34;
-    const spike=0.45+0.55*Math.abs(Math.cos(a*2.5));
-    if(rr>0.34*spike)continue;
-    add(Math.cos(a)*rr,4.95+Math.sin(a)*rr,-3.05,3,0.7+rnd()*0.3,true);
-  }
-})();
 
 /* ---- bouquet dome ---- */
 const CY=0.55,R=2.55;
@@ -240,8 +202,8 @@ function frame(now){
   }
   ctx.globalAlpha=1;
 
-  const scale=Math.min(W,H)*0.089*(H>W?1.18:1);
-  const cx=W/2,cy=H*0.585;
+  const scale=Math.min(W,H)*0.098*(H>W?1.18:1);
+  const cx=W/2,cy=H*0.54;
   const cosY=Math.cos(yaw),sinY=Math.sin(yaw);
   const tilt=0.30,cosT=Math.cos(tilt),sinT=Math.sin(tilt);
   const fontPx=clamp(Math.min(W,H)*0.019,7,9.5);
@@ -251,13 +213,6 @@ function frame(now){
   const drawn=[];
   for(const p of P){
     let {x,y,z}=p;
-    if(p.bg){ // tree backdrop: gentle sway, grows with bloom, no spin
-      const g=0.55+0.45*b;
-      x=x*g+0.05*Math.sin(now/1600+y);
-      y=-1.2+(y+1.2)*g;
-      drawn.push({sx:cx+x*scale*1.38,sy:cy-(y+0.35)*scale*1.08,z:-10,m:p.m,s:p.s*0.8,persp:1,bg:true});
-      continue;
-    }
     if(y>CY-0.6){ // dome blooms open from its centre
       const g=0.45+0.55*b;
       x*=g;z*=g;y=CY+(y-CY)*g+ (1-b)*0.4;
@@ -280,7 +235,7 @@ function frame(now){
     const r=Math.round(mat.dark[0]+(mat.light[0]-mat.dark[0])*shade);
     const g=Math.round(mat.dark[1]+(mat.light[1]-mat.dark[1])*shade);
     const bl=Math.round(mat.dark[2]+(mat.light[2]-mat.dark[2])*shade);
-    ctx.fillStyle=`rgba(${r},${g},${bl},${d.bg?0.55:0.35+0.65*depth})`;
+    ctx.fillStyle=`rgba(${r},${g},${bl},${0.35+0.65*depth})`;
     ctx.fillText(mat.tok,d.sx,d.sy);
     letters+=1;
   }
@@ -309,7 +264,7 @@ ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 README = """# Merry Christmas
 
 A Merry Christmas bouquet made of letters — poinsettias, cream roses,
-holly, gold baubles and a star, wrapped in burgundy paper with a gold
+holly and gold baubles, wrapped in burgundy paper with a gold
 ribbon. It grows, blooms and slowly rotates; drag to turn it, tap to
 bloom again.
 
